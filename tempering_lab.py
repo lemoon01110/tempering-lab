@@ -480,59 +480,85 @@ def fmt(v, sig=2):
 GUIDE = [
     dict(focus=None, head="What am I looking at?",
          body="A landscape with three hills, drawn along the bottom row. Tall hill = "
-              "somewhere a random explorer should spend a lot of time; valley = "
+              "somewhere a random explorer should spend a lot of its time; valley = "
               "somewhere it should rarely be.\n"
               "The job: wander around and visit each hill in proportion to its size. "
               "Press Next to see why that is hard.",
          setup=dict(sep=4.0, levels=6, beta_min=0.06, run=False)),
     dict(focus="trace", head="The problem: it gets stuck",
-         body="With a single temperature the explorer can only take small steps, and a "
-              "step into a valley is almost always rejected. So it circles one hill "
-              "forever.\n"
+         body="With a single temperature the explorer only takes small steps, and a step "
+              "into a valley is almost always rejected. So it circles one hill forever.\n"
               "Watch the dark line below — it sits on one hill and stays there.",
          setup=dict(sep=4.0, levels=1, run=True)),
     dict(focus="lad", head="The trick: add heat",
          body="Every row above the bottom is the SAME landscape, heated. Heat flattens "
-              "it. By the top row the valleys have almost melted away.\n"
-              "The explorer is now allowed to move up and down between rows too.",
+              "it, and by the top row the valleys have almost melted away.\n"
+              "The explorer may now move up and down between rows as well as sideways.",
          setup=dict(levels=6, beta_min=0.06, run=False)),
     dict(focus="lad", head="Now watch it escape",
          body="It climbs to a hot row, strolls across a valley that is barely there any "
               "more, and drops back down onto a different hill. The orange trail is its "
               "recent path.\n"
-              "That is simulated tempering, and it plainly works.",
+              "That is simulated tempering, and it plainly works. Everything from here "
+              "on is about proving how well.",
          setup=dict(run=True)),
-    dict(focus="bar", head="But how fast is it, provably?",
-         body="Working is not enough — you want a guarantee: after how many steps has it "
-              "certainly seen everything? That is what the right-hand side is about.\n"
-              "The black bar is the truth. The two coloured bars are what two different "
-              "proofs are able to promise.",
+    dict(focus="bar", head="Working is not the same as proven",
+         body=lambda lab, a: (
+             "You can see it hopping between hills. But if you are going to trust an "
+             "answer it produces, you need a number: after how many steps has it "
+             "certainly seen the whole landscape?\n"
+             f"The black bar is the truth — about {1/max(a['gamma'],1e-300):,.0f} steps. "
+             "The two coloured bars are what two different proofs can actually promise. "
+             "Neither knows the black bar."),
          setup=dict(run=True)),
-    dict(focus="lad", head="Step one of a proof: cut it up",
-         body="Both proofs start identically. Cut the space into pieces, one per hill — "
-              "the dashed red lines.\n"
-              "You can drag them with the split sliders. Try putting two hills inside one "
-              "piece and watch the promise collapse.",
+    dict(focus="lad", head="Step 1 of a proof — chop the space up",
+         body=lambda lab, a: (
+             "Nobody can analyse the whole thing in one go, so both proofs begin the same "
+             f"way: cut the space into {a['m']} pieces, one per hill. Those are the dashed "
+             "red lines, and you can drag them with the split sliders.\n"
+             "This part is identical for both proofs — so when one of them ends up looking "
+             "terrible, the cutting is not what went wrong."),
          setup=dict(run=True)),
-    dict(focus="proj", head="Step two: two scores",
-         body="Each piece gets a score for how quickly the explorer covers that one hill. "
-              "Then there is a travel score: how quickly it gets BETWEEN pieces.\n"
-              "Multiply the two and you have your guarantee. Both proofs do exactly this.",
+    dict(focus="proj", head="Step 2 — two scores, multiplied",
+         body=lambda lab, a: (
+             "How fast does it explore ONE piece, ignoring the others? The worst piece "
+             f"scores {a['gloc']:.3f} — respectable. How fast does it get BETWEEN pieces? "
+             f"That is the diagram above: {fmt(a['gbar'])}.\n"
+             "Multiply the two and you have your guarantee. Travel is the small number, so "
+             "travel is what decides the answer — and it is the number the two proofs "
+             "disagree about."),
          setup=dict(run=True)),
-    dict(focus="bar", head="Step three: here they part ways",
-         body="The old method cannot measure the travel score directly. It measures a "
-              "bottleneck instead — and then has to SQUARE it.\n"
-              "Squaring a small number makes it far smaller. 0.01 becomes 0.0001. That "
-              "single step is the entire difference between the red bar and the green.",
+    dict(focus="bar", head="Step 3 — the one step that costs everything",
+         body=lambda lab, a: (
+             "Chopping space up cannot tell you the travel score directly. All a partition "
+             "gives you is how much probability leaks across the boundary — the bottleneck, "
+             f"here {fmt(a['phibar'])}. Cheeger's inequality converts that into a speed, but "
+             f"it charges you a square: {fmt(a['phibar'])}² / 2 = {fmt(a['cheeger_gbar'])}.\n"
+             f"Squaring a number smaller than 1 makes it smaller still. The true travel "
+             f"score was {fmt(a['gbar'])}. That single step threw away a factor of "
+             f"{a['loss']:,.0f}, and it is the entire difference between the red bar and "
+             "the green one."),
          setup=dict(run=True)),
-    dict(focus="bar", head="See it for yourself",
-         body="Drag the separation knob to the right to push the hills apart. The red bar "
-              "runs away far faster than the black one — the old proof gets more "
-              "pessimistic the harder the problem, while the truth barely moves.\n"
-              "Press 'sweep' for the whole picture at once.",
+    dict(focus="bar", head="And it gets worse the harder the problem",
+         body=lambda lab, a: (
+             "Push the hills apart and the bottleneck shrinks — so its square shrinks twice "
+             "as fast. Drag the separation knob right and watch the red bar run away from "
+             "the black one while the green one stays parallel to it.\n"
+             f"As it stands the old proof demands {1/max(a['old'],1e-300):,.0f} steps of "
+             f"waiting where {1/max(a['gamma'],1e-300):,.0f} would do. Press "
+             "'sweep' to see both proofs across the whole range at once."),
+         setup=dict(run=True)),
+    dict(focus=None, head="Things worth trying",
+         body="Drag a split so that two hills share one piece — the worst-piece score "
+              "collapses, because that piece now has a barrier inside it, and the promise "
+              "collapses with it. 'optimise splits' hunts for the best cut positions; note "
+              "it does not pick the obvious midpoints, and even at its best the old proof "
+              "is still thousands of times too cautious.\n"
+              "Set 'levels' to 1 to take the heat away, or push the hottest β up towards 1 "
+              "so the top row never melts — both break the algorithm rather than the proof, "
+              "which is a useful contrast.",
          setup=dict(run=True)),
 ]
-
 
 # --------------------------------------------------------------------------
 # the interactive lab
@@ -555,13 +581,22 @@ class Lab:
         self.pending = True
         self.cuts_manual = False
         self.best_hops = 0.0
-        self._bg = None
+        self._bg = {}
+        self._boxes = {}
+        self._dirty = set()
+        self._wrap_cache = {}
+        self._tw_cache = {}
+        self._in_analysis = False
         self.need_rebuild = False
 
         self.step = 0
 
         self.fig = plt.figure(figsize=(16.4, 9.7))
         self.fig.canvas.manager.set_window_title("Tempering Lab")
+        try:      # below this the panels genuinely cannot hold their content
+            self.fig.canvas.manager.window.minsize(1180, 760)
+        except Exception:
+            pass
         self.h_title = self.fig.text(BAND_L, 0.972, "TEMPERING LAB", fontsize=13,
                                      weight="bold", color=INK, va="center")
         self.h_sub = self.fig.text(0.163, 0.972, "", fontsize=10, color=MUTED,
@@ -584,10 +619,11 @@ class Lab:
                                     va="top", linespacing=1.45)
         self.g_num = self.fig.text(0.852, 0.948, "", fontsize=8.5, color=MUTED,
                                    va="top", ha="right")
-        self.hl = plt.Rectangle((0, 0), 0, 0, transform=self.fig.transFigure,
-                                fc="none", ec="#c8912a", lw=2.0, ls=(0, (6, 3)),
-                                zorder=40, visible=False)
-        self.fig.patches.append(self.hl)
+        self.focus = {}
+        # every one of these repaints on its own, so keep them out of the
+        # background that canvas.draw() leaves behind
+        for _a in (self.band, self.g_head, self.g_body, self.g_num):
+            _a.set_animated(True)
 
         self.gs = gs = self.fig.add_gridspec(
             3, 2, width_ratios=[1.68, 1.0], height_ratios=[0.60, 1.00, 0.58],
@@ -598,6 +634,8 @@ class Lab:
         self.ax_proj = self.fig.add_subplot(gs[0, 1])
         self.ax_bar = self.fig.add_subplot(gs[1:3, 1])
         self.ax_txt = self.fig.add_axes([0.735, 0.022, 0.247, 0.196])
+        for _ax in (self.ax_proj, self.ax_bar, self.ax_txt):
+            _ax.set_animated(True)   # the three panels repaint as one region
 
         self._controls(Slider, Button)
         self.rebuild(reset=True)
@@ -609,7 +647,7 @@ class Lab:
         _print = self.fig.canvas.print_figure
 
         def print_figure(*a, **k):
-            arts = self._anim_artists()
+            arts = [x for n in self.REGIONS for x in self._region_artists(n)]
             for art in arts:
                 art.set_animated(False)
             try:
@@ -617,7 +655,7 @@ class Lab:
             finally:
                 for art in arts:
                     art.set_animated(True)
-                self._bg = None
+                self._bg = {}
 
         self.fig.canvas.print_figure = print_figure
 
@@ -675,7 +713,7 @@ class Lab:
         self.b_rst = btn(0.660, 0.163, 0.068, 0.030, "Reset")
         self.b_rst.on_clicked(lambda _e: self.reset_run())
         self.b_swp = btn(0.585, 0.127, 0.143, 0.030, "sweep  $\\Delta$  →  slopes")
-        self.b_swp.on_clicked(lambda _e: sweep_figure(self.plt, self))
+        self.b_swp.on_clicked(lambda _e: self.sweep())
         self.b_ps = btn(0.585, 0.091, 0.143, 0.030, "$\\rho_k$ :  ideal")
         self.b_ps.on_clicked(lambda _e: self.toggle_pseudo())
         self.s_spd = Slider(f.add_axes([0.620, 0.058, 0.108, 0.015]), "speed", 1, 400,
@@ -732,34 +770,76 @@ class Lab:
                 return None
 
     def _wrap(self, text, artist, avail_px):
-        """Greedy word wrap of `text` to `avail_px`, measured in `artist`'s font."""
+        """
+        Greedy word wrap of `text` to `avail_px`, measured in `artist`'s font.
+
+        get_text_width_height_descent costs ~0.6 ms a call, so measuring each
+        candidate line was 108 measurements and ~200 ms per relayout -- which
+        is what made Next/Back feel like a freeze despite drawing nothing.
+        Measure each WORD once, cache it, and add up widths instead.
+        """
         r = self._renderer()
-        if r is None or avail_px <= 0:
+        if r is None or avail_px <= 0 or not text:
             return text
         prop = artist.get_fontproperties()
+        fkey = (prop.get_size_in_points(), prop.get_weight(), prop.get_style(),
+                tuple(prop.get_family()))
+        ckey = (text, fkey, int(avail_px))
+        hit = self._wrap_cache.get(ckey)
+        if hit is not None:
+            return hit
 
-        def width(s):
-            try:
-                return r.get_text_width_height_descent(s, prop, False)[0]
-            except Exception:
-                return len(s) * prop.get_size_in_points() * 0.6
+        wc = self._tw_cache
 
+        def w_of(word):
+            k = (word, fkey)
+            v = wc.get(k)
+            if v is None:
+                try:
+                    v = r.get_text_width_height_descent(word, prop, False)[0]
+                except Exception:
+                    v = len(word) * fkey[0] * 0.6
+                wc[k] = v
+            return v
+
+        space = w_of(" ") or w_of("n") * 0.5
         out = []
         for para in text.split("\n"):          # honour authored breaks
             words = para.split()
             if not words:
                 out.append("")
                 continue
-            line = words[0]
-            for w in words[1:]:
-                trial = f"{line} {w}"
-                if width(trial) <= avail_px:
-                    line = trial
+            line, used = [words[0]], w_of(words[0])
+            for word in words[1:]:
+                ww = w_of(word)
+                if used + space + ww <= avail_px:
+                    line.append(word)
+                    used += space + ww
                 else:
-                    out.append(line)
-                    line = w
-            out.append(line)
-        return "\n".join(out)
+                    out.append(" ".join(line))
+                    line, used = [word], ww
+            out.append(" ".join(line))
+        wrapped = "\n".join(out)
+        if len(self._wrap_cache) > 512:
+            self._wrap_cache.clear()
+        self._wrap_cache[ckey] = wrapped
+        return wrapped
+
+    def _text_width(self, string, artist):
+        """Width in px of `string` in `artist`'s font, cached."""
+        r = self._renderer()
+        prop = artist.get_fontproperties()
+        fkey = (prop.get_size_in_points(), prop.get_weight(), prop.get_style(),
+                tuple(prop.get_family()))
+        k = (string, fkey)
+        v = self._tw_cache.get(k)
+        if v is None:
+            try:
+                v = r.get_text_width_height_descent(string, prop, False)[0]
+            except Exception:
+                v = len(string) * fkey[0] * 0.6
+            self._tw_cache[k] = v
+        return v
 
     @staticmethod
     def _title_artist(ax, kw):
@@ -827,7 +907,21 @@ class Lab:
                 ax.set_title(self._wrap(raw, self._title_artist(ax, kw),
                                         ax.bbox.width - 8), **kw)
         self._place_highlight()
-        self._bg = None
+        geom = (round(bottom, 4), round(top, 4),
+                tuple(getattr(ax, "_raw_title", "") and ax.get_title(
+                    loc=(getattr(ax, "_title_kw", {}).get("loc") or "center"))
+                    for ax in (self.ax_lad, self.ax_trace, self.ax_proj, self.ax_bar)))
+        if geom != getattr(self, "_geom", None):
+            self._geom = geom
+            self._bg = {}          # panels moved: cached backgrounds are stale
+            # Re-analyse so panel offsets are recomputed at the new size -- but
+            # never from inside run_analysis. A live-number caption can change
+            # its own wrapped height, which would re-trigger analysis and
+            # ping-pong forever.
+            if not getattr(self, "_in_analysis", False):
+                self.pending = True
+        else:
+            self._mark("band", "panels")
 
     # -- the guided tour ---------------------------------------------------
     def goto(self, i):
@@ -835,33 +929,59 @@ class Lab:
         self.step = int(np.clip(i, 0, len(GUIDE) - 1))
         g = GUIDE[self.step]
         st = g.get("setup", {})
+        changed = False
         for key, sl in (("sep", self.s_sep), ("levels", self.s_lev),
                         ("beta_min", self.s_bet), ("radius", self.s_rad)):
             if key in st and sl.val != st[key]:
                 sl.set_val(st[key])
+                changed = True
         if "run" in st and st["run"] != self.running:
             self.toggle()
         self._render_guide()
-        self.pending = True
-        self._bg = None            # caption/highlight are figure-level: full redraw
+        # Most steps only change the words. Rebuilding and re-analysing on those
+        # is what made Next/Back cost a full canvas draw apiece.
+        if changed:
+            self.pending = True
+        else:
+            self._mark("band", "panels")
 
     def _render_guide(self):
         g = GUIDE[self.step]
-        self._g_raw = (g["head"], g["body"])
+        body = g["body"]
+        if callable(body):                       # steps that quote live numbers
+            a = getattr(self, "last", None)
+            if a is None:
+                a = analyze(self.chain, self.cuts())
+                self.last = a
+            body = body(self, a)
+        self._g_raw = (g["head"], body)
         self.g_num.set_text(f"step {self.step + 1} of {len(GUIDE)}")
         self._focus = g.get("focus")
         self._relayout()
 
+    def _focus_frame(self, ax, key):
+        """
+        A "look here" frame drawn INSIDE the panel it marks, so it repaints with
+        that panel's region. As a figure-level rectangle straddling two regions
+        it forced a full canvas draw on every tour step.
+
+        ax_lad/ax_trace live in the background, so their frame must be animated
+        and drawn explicitly. ax_proj/ax_bar are themselves animated, and an
+        Axes skips animated children when it draws -- so those frames must not
+        be animated, or they would never appear.
+        """
+        anim = ax in (self.ax_lad, self.ax_trace)
+        r = self.plt.Rectangle((0, 0), 1, 1, transform=ax.transAxes, fc="none",
+                               ec="#c8912a", lw=2.4, ls=(0, (6, 3)), zorder=50,
+                               visible=False, animated=anim, clip_on=False)
+        ax.add_patch(r)
+        self.focus[key] = r
+        return r
+
     def _place_highlight(self):
-        ax = {"lad": self.ax_lad, "trace": self.ax_trace, "proj": self.ax_proj,
-              "bar": self.ax_bar}.get(getattr(self, "_focus", None))
-        if ax is None:
-            self.hl.set_visible(False)
-        else:
-            b = ax.get_position()
-            self.hl.set_bounds(b.x0 - 0.010, b.y0 - 0.028,
-                               b.width + 0.020, b.height + 0.075)
-            self.hl.set_visible(True)
+        want = getattr(self, "_focus", None)
+        for key, rect in self.focus.items():
+            rect.set_visible(key == want)
 
     def cuts(self):
         return sorted((self.s_c1.val, self.s_c2.val))
@@ -893,13 +1013,25 @@ class Lab:
         self._sync_split_artists()
         self.pending = True
 
+    def _say(self, msg):
+        """Flash a status line in the caption band and paint it right now, so a
+        slow operation never looks like a hang. Repaints one thin strip."""
+        self.g_head.set_text(msg)
+        self._mark("band")
+        self._blit()
+
     def optimise(self):
-        self.ax_bar.set_title("searching over split positions…", fontsize=10)
-        self.fig.canvas.draw()
+        self._say("searching over split positions…")
         cuts, _ = optimise_splits(self.chain)
         self._set_cuts(cuts)
         self._sync_split_artists()
         self.run_analysis()
+        self._render_guide()
+
+    def sweep(self):
+        self._say("building 12 landscapes and solving each one…")
+        sweep_figure(self.plt, self)
+        self._render_guide()
 
     def toggle_pseudo(self):
         self.pseudo = "untuned" if self.pseudo == "ideal" else "ideal"
@@ -915,7 +1047,7 @@ class Lab:
 
     def on_key(self, ev):
         {" ": self.toggle, "r": self.reset_run, "a": self.run_analysis,
-         "o": self.optimise, "s": lambda: sweep_figure(self.plt, self),
+         "o": self.optimise, "s": self.sweep,
          "right": lambda: self.goto(self.step + 1),
          "left": lambda: self.goto(self.step - 1)}.get(ev.key, lambda: None)()
 
@@ -929,6 +1061,12 @@ class Lab:
             self.reset_run(redraw=False)
         self.draw_ladder()
         self.draw_trace_axes()
+        # Both of those redraw BACKGROUND content and build fresh focus frames,
+        # so the cached backgrounds are stale and the highlight has to be
+        # re-applied -- otherwise the ladder keeps showing the old landscape
+        # and the "look here" frame silently vanishes.
+        self._place_highlight()
+        self._bg = {}
         self.pending = True
 
     def reset_run(self, redraw=True):
@@ -994,6 +1132,7 @@ class Lab:
                                alpha=0.18, zorder=6, animated=True)
         (self.walker,) = ax.plot([], [], "o", ms=11, mfc=C_WALK, mec="#ffffff",
                                  mew=1.6, zorder=7, animated=True)
+        self._focus_frame(ax, "lad")
         ax.set_xlim(land.x[0], land.x[-1])
         ax.set_ylim(-0.03, ch.K1 + 0.03)
         ax.set_yticks([])
@@ -1026,16 +1165,12 @@ class Lab:
         self.ax_sp.spines["top"].set_visible(False)
         (self.tr_sp,) = self.ax_sp.plot([], [], lw=1.6, color=INK,
                                         drawstyle="steps-post", animated=True)
+        self._focus_frame(ax, "trace")
 
     def _sync_split_artists(self):
         for ln, tx, c in zip(self.split_lines, self.split_txt, self.cuts()):
             ln.set_xdata([c, c])
             tx.set_x(c)
-
-    def _anim_artists(self):
-        """Everything drawn on top of the cached background, every frame."""
-        return [self.trail, self.glow, self.walker, self.tr_lvl, self.tr_sp,
-                *self.split_lines, *self.split_txt]
 
     def _regions(self):
         """The only regions that change: the ladder and the trace panel."""
@@ -1097,6 +1232,7 @@ class Lab:
                     f"holds {w[i]*100:.0f}% of the\nprobability\n"
                     f"explores it at {a['local'][i]:.3f}",
                     ha="center", va="top", fontsize=7.6, color=MUTED)
+        self._focus_frame(ax, "proj")
         ax.set_xlim(xg[0], xg[-1])
         ax.set_ylim(-0.105, 0.052)
         ax.axis("off")
@@ -1125,14 +1261,46 @@ class Lab:
         ax.set_xscale("log")
         x0, x1 = min(vals) / 12, max(vals) * 22
         ax.set_xlim(x0, x1)
-        tr = ax.get_yaxis_transform()
+        from matplotlib.ticker import NullLocator
+
+        ax.xaxis.set_minor_locator(NullLocator())   # a 4-decade log axis makes
+        # dozens of minor tick artists that cost real time to draw
+        tr = ax.get_yaxis_transform()               # x in axes fraction, y in data
+        lx0, lx1 = np.log10(x0), np.log10(x1)
+        axw = max(ax.bbox.width, 1.0)
+
+        from matplotlib.transforms import offset_copy
+
+        # Offsets here must be in POINTS, not axes fractions. A fraction derived
+        # from a pixel width goes stale the moment _relayout resizes the axes,
+        # which is exactly how the tag and its sub-label kept re-colliding.
+        pt = 72.0 / self.fig.dpi
         for yy, v, (tag, sub), col in zip(y, vals, labs, cols):
-            ax.text(0.015, yy + 0.24, tag, transform=tr, fontsize=9.5,
-                    weight="bold", color=col, va="bottom")
-            ax.text(0.16, yy + 0.245, sub, transform=tr, fontsize=8.2,
-                    color=MUTED, va="bottom")
-            ax.text(v * 1.35, yy, f"{v:,.0f} steps", va="center", fontsize=9,
-                    family="monospace", color=col, weight="bold")
+            t = ax.text(0.015, yy + 0.24, tag, transform=tr, fontsize=9.5,
+                        weight="bold", color=col, va="bottom")
+            probe = ax.text(0, -9, "", fontsize=8.2)
+            tag_pt = self._text_width(tag, t) * pt
+            sub_pt = self._text_width(sub, probe) * pt
+            probe.remove()
+            if (0.015 * axw * pt) + tag_pt + 10 + sub_pt < axw * pt * 0.985:
+                ax.text(0.015, yy + 0.245, sub, fontsize=8.2, color=MUTED,
+                        va="bottom",
+                        transform=offset_copy(tr, fig=self.fig,
+                                              x=tag_pt + 10, units="points"))
+            # value label: keep it inside the panel. Placed just past the bar
+            # end normally, flipped to inside-the-bar when it would overflow.
+            label = f"{v:,.0f} steps"
+            frac = (np.log10(max(v, 1e-300)) - lx0) / max(lx1 - lx0, 1e-9)
+            probe2 = ax.text(0, -9, "", fontsize=9, family="monospace", weight="bold")
+            wfrac = self._text_width(label, probe2) / axw
+            probe2.remove()
+            if frac + 0.02 + wfrac < 0.99:
+                ax.text(frac + 0.02, yy, label, transform=tr, va="center",
+                        fontsize=9, family="monospace", color=col, weight="bold")
+            else:
+                ax.text(frac - 0.015, yy, label, transform=tr, va="center",
+                        ha="right", fontsize=9, family="monospace",
+                        color="#ffffff", weight="bold")
         if vals[2] > vals[0]:
             ax.annotate("", xy=(vals[2], 1.53), xytext=(vals[0], 1.53),
                         arrowprops=dict(arrowstyle="<|-|>", color=C_OLD, lw=1.3,
@@ -1145,12 +1313,22 @@ class Lab:
                       "(log scale — each gridline is 10×)")
         self._set_title(ax, "How long must you wait?   Shorter is better.",
                      fontsize=10.5, loc="left", weight="bold")
+        self._focus_frame(ax, "bar")
         ax.grid(axis="x", ls=":", alpha=0.6, zorder=0)
         ax.spines["left"].set_visible(False)
 
     # -- the readout -------------------------------------------------------
     def draw_verdict(self, a):
-        """Plain words first, the symbol second and only as a footnote."""
+        """
+        Plain words first, symbol second. Row pitch and font size are derived
+        from the panel height so the content always fits -- with fixed
+        decrements the last row ran off the bottom of the figure.
+
+        One Text per cell, deliberately. Consolidating them into multi-line
+        column blocks measured exactly the same (text cost scales with glyphs,
+        not artists) while making the columns easy to misalign and impossible
+        to check with a bounding-box overlap audit.
+        """
         ax = self.ax_txt
         ax.clear()
         ax.set_xlim(0, 1)
@@ -1158,59 +1336,112 @@ class Lab:
         ax.axis("off")
         ax.add_patch(self.plt.Rectangle((0, 0), 1, 1, fc=CARD, ec=LINE, lw=0.9,
                                         transform=ax.transAxes, zorder=0))
-        yy = [0.95]
-
-        def sec(t):
-            ax.text(0.045, yy[0], t, fontsize=7.5, weight="bold", color=MUTED, va="top")
-            yy[0] -= 0.085
-
-        def row(lab, val, note="", col=INK, bold=False):
-            ax.text(0.055, yy[0], lab, fontsize=8.0, color=INK, va="top")
-            ax.text(0.72, yy[0], val, fontsize=8.3, color=col, va="top", ha="right",
-                    family="monospace", weight="bold" if bold else "normal")
-            if note:
-                ax.text(0.965, yy[0], note, fontsize=7.6, color=MUTED, va="top",
-                        ha="right", family="monospace")
-            yy[0] -= 0.077
-
         st = lambda v: f"{1.0/max(v,1e-300):,.0f}"
         hops = 1000.0 * self.hops / max(self.t, 1)
         self.best_hops = max(self.best_hops, hops)
-
-        sec("BOTH PROOFS AGREE THIS FAR")
-        row("pieces the space is cut into", str(a["m"]))
-        row("exploring one hill (worst)", f"{a['gloc']:.3f}")
-        yy[0] -= 0.020
-        sec("HERE THEY PART WAYS — TRAVEL BETWEEN PIECES")
-        row("measured directly", fmt(a["gbar"]), "new", C_NEW, True)
-        row("bottleneck, then squared", fmt(a["cheeger_gbar"]), "old", C_OLD, True)
-        row("lost to that squaring", f"{a['loss']:,.0f}×", "", C_OLD, True)
-        yy[0] -= 0.020
-        sec("STEPS OF WAITING")
-        row("really needed", st(a["gamma"]), "", C_TRUE, True)
-        row("new proof promises", st(a["new"]),
-            f"{a['gamma']/max(a['new'],1e-300):,.0f}× over", C_NEW)
-        row("old proof promises", st(a["old"]),
-            f"{a['gamma']/max(a['old'],1e-300):,.0f}× over", C_OLD)
-        yy[0] -= 0.016
         nc = int(self.cold_counts.sum())
         p0 = np.exp(self.chain.lp[0])
         cn = self.land.natural_cuts()
         truth = np.array([p0[np.searchsorted(cn, self.land.x) == i].sum()
                           for i in range(self.land.n_modes)])
         tv = f"{0.5*np.abs(truth - self.cold_counts/max(nc,1)).sum():.3f}" if nc else "—"
-        ax.text(0.055, yy[0], f"hill changes per 1000 steps  {hops:.1f}   "
-                f"(best {self.best_hops:.1f})\nsampling error so far  {tv}",
-                fontsize=7.6, color=MUTED, va="top", linespacing=1.5)
+
+        rows = [
+            ("H", "BOTH PROOFS AGREE THIS FAR", "", "", INK),
+            ("R", "pieces the space is cut into", str(a["m"]), "", INK),
+            ("R", "exploring one hill (worst)", f"{a['gloc']:.3f}", "", INK),
+            ("H", "WHERE THEY PART WAYS — TRAVEL", "", "", INK),
+            ("R", "measured directly", fmt(a["gbar"]), "new", C_NEW),
+            ("R", "bottleneck, then squared", fmt(a["cheeger_gbar"]), "old", C_OLD),
+            ("R", "lost to that squaring", f"{a['loss']:,.0f}×", "", C_OLD),
+            ("H", "STEPS OF WAITING", "", "", INK),
+            ("R", "really needed", st(a["gamma"]), "", C_TRUE),
+            ("R", "the new proof promises", st(a["new"]),
+             f"{a['gamma']/max(a['new'],1e-300):,.0f}× over", C_NEW),
+            ("R", "the old proof promises", st(a["old"]),
+             f"{a['gamma']/max(a['old'],1e-300):,.0f}× over", C_OLD),
+            ("H", "THIS RUN", "", "", INK),
+            ("R", "hill changes per 1000 steps", f"{hops:.1f}",
+             f"best {self.best_hops:.1f}", MUTED),
+            ("R", "sampling error so far", tv, "", MUTED),
+        ]
+        n = len(rows)
+        top, pitch = 0.955, 0.92 / len(rows)
+        h_pt = ax.bbox.height * 72.0 / self.fig.dpi
+        fs = float(np.clip(pitch * h_pt * 0.72, 5.8, 8.4))
+        for i, (kind, lab, val, note, col) in enumerate(rows):
+            y = top - i * pitch
+            if kind == "H":
+                ax.text(0.045, y, lab, fontsize=fs * 0.92, weight="bold",
+                        color=MUTED, va="top")
+                continue
+            ax.text(0.055, y, lab, fontsize=fs, color=INK, va="top")
+            ax.text(0.70, y, val, fontsize=fs, color=col, va="top", ha="right",
+                    family="monospace", weight="bold")
+            if note:
+                ax.text(0.965, y, note, fontsize=fs * 0.92, color=MUTED, va="top",
+                        ha="right", family="monospace")
 
     def run_analysis(self):
+        """Rebuild the three right-hand panels. Repaints by region -- no full draw."""
+        self._in_analysis = True
         a = analyze(self.chain, self.cuts())
+        self.last = a
         self.draw_projected(a)
         self.draw_bounds(a)
         self.draw_verdict(a)
-        self.fig.canvas.draw_idle()
+        self._mark("panels")
+        if callable(GUIDE[self.step]["body"]):
+            self._render_guide()                 # its text quotes these numbers
+        self._in_analysis = False
 
-    # -- blitting ----------------------------------------------------------
+    # -- region-based repainting -------------------------------------------
+    # Everything that changes independently gets its own region and its own
+    # cached background. A full canvas.draw() costs ~177 ms on this figure (21
+    # axes, 265 text artists) -- doing one per button click is what made every
+    # control feel like it froze the app. Now a click repaints only its region.
+    #
+    # Region artists are animated=True, so canvas.draw() skips them and the
+    # buffer it leaves behind is a clean plate for every region at once.
+
+    REGIONS = ("lad", "trace", "panels", "band")
+
+    def _mark(self, *names):
+        """
+        Mark regions dirty. Restoring a region wipes whatever animated content
+        sits there, so any region it overlaps must be redrawn too -- otherwise
+        the focus outline punches a hole through the panels underneath it.
+        """
+        for n in names:
+            self._dirty.add(n)
+            box = self._boxes.get(n)
+            if box is None:
+                continue
+            for other, obox in self._boxes.items():
+                if other != n and obox.overlaps(box):
+                    self._dirty.add(other)
+
+    def _region_artists(self, name):
+        return {
+            "lad": [self.trail, self.glow, self.walker, *self.split_lines,
+                    *self.split_txt, self.focus["lad"]],
+            "trace": [self.tr_lvl, self.tr_sp, self.focus["trace"]],
+            "panels": [self.ax_proj, self.ax_bar, self.ax_txt],
+            "band": [self.band, self.g_head, self.g_body, self.g_num],
+        }[name]
+
+    def _compute_boxes(self):
+        from matplotlib.transforms import Bbox
+
+        r = self._renderer()
+        boxes = {"lad": self.ax_lad.bbox, "trace": self.ax_trace.bbox}
+        bbs = [ax.get_tightbbox(r) for ax in (self.ax_proj, self.ax_bar, self.ax_txt)]
+        bbs = [b for b in bbs if b is not None]
+        if bbs:
+            boxes["panels"] = Bbox.union(bbs).expanded(1.02, 1.04)
+        boxes["band"] = self.band.get_window_extent(r).expanded(1.01, 1.06)
+        self._boxes = boxes
+
     def _on_motion(self, ev):
         """Buttons change colour on hover; repaint just that widget axes."""
         ax = ev.inaxes if ev.inaxes in self.widget_axes else None
@@ -1225,32 +1456,36 @@ class Lab:
             self._wdirty.add(ev.inaxes)
 
     def _on_draw(self, _ev):
-        # The animated artists are marked animated=True, so canvas.draw() skips
-        # them and the buffer that just finished IS a clean background. Grab it
-        # here rather than forcing a second full draw -- that doubling was
-        # costing ~170 ms on every interaction.
-        self._bg = [self.fig.canvas.copy_from_bbox(b) for b in self._regions()]
+        # canvas.draw() skipped every animated artist, so what is in the buffer
+        # right now is a clean background for all regions. Grab it without
+        # forcing a second draw, and mark everything for repaint since none of
+        # the animated content made it into that draw.
+        self._compute_boxes()
+        c = self.fig.canvas
+        self._bg = {n: c.copy_from_bbox(b) for n, b in self._boxes.items()}
+        self._dirty = set(self.REGIONS)
 
     def _capture(self):
-        self.fig.canvas.draw()     # _on_draw stores the background
+        self.fig.canvas.draw()     # _on_draw stores every region background
 
     def _blit(self):
-        # Blit only what changed, and do NOT call flush_events(): on TkAgg that
-        # pumps the whole event queue synchronously (~30 ms/frame). The timer
-        # already drives the event loop.
+        # No flush_events(): on TkAgg it pumps the whole event queue
+        # synchronously (~30 ms/frame) and the timer already drives the loop.
         c = self.fig.canvas
-        for bg in self._bg:
-            c.restore_region(bg)
-        for art in self._anim_artists():
-            art.axes.draw_artist(art)
-        boxes = list(self._regions())
-        if self._wdirty:                      # widget axes repaint themselves
-            for wax in self._wdirty:
-                self.fig.draw_artist(wax)
-                boxes.append(wax.bbox)
-            self._wdirty.clear()
-        for box in boxes:
-            c.blit(box)
+        dirty = [n for n in self._dirty if n in self._bg]
+        for n in dirty:                       # restore all, THEN draw all, so
+            c.restore_region(self._bg[n])     # overlapping regions are safe
+        for n in dirty:
+            for art in self._region_artists(n):
+                self.fig.draw_artist(art)
+        for wax in self._wdirty:
+            self.fig.draw_artist(wax)
+        for n in dirty:
+            c.blit(self._boxes[n])
+        for wax in self._wdirty:
+            c.blit(wax.bbox)
+        self._wdirty.clear()
+        self._dirty = {"lad", "trace"}         # these change every frame
 
     # -- main loop ---------------------------------------------------------
     def _tick(self):
@@ -1295,7 +1530,7 @@ class Lab:
 
         # a drag starting or ending moves the split artists between the
         # background and the animated set, so the background must be retaken
-        if self._bg is None:
+        if not self._bg:
             self._capture()
         self._blit()
         return True

@@ -36,12 +36,21 @@ they part ways.
 
 ## If you've never seen this before
 
-Launch it and press **Next ▶** (or the → arrow key). A nine-step guided tour
-runs across the top of the window. Each step explains one idea in plain English,
-sets the controls to demonstrate it, and outlines the panel you should be
-looking at. It goes: here is a landscape → a plain explorer gets stuck → add
-heat → watch it escape → now how would you *prove* how fast it is → cut the
-space up → two scores → one proof squares one of them → go try it yourself.
+Launch it and press **Next ▶** (or the → arrow key). A ten-step guided tour runs
+across the top of the window. Each step explains one idea in plain English, sets
+the controls to demonstrate it, and outlines the panel you should be looking at.
+It goes: here is a landscape → a plain explorer gets stuck → add heat → watch it
+escape → working is not the same as proven → cut the space up → two scores →
+the one step that costs everything → why it gets worse → things worth trying.
+
+The steps that carry the argument quote **the numbers currently on screen**, so
+the explanation and the picture can never drift apart. Step 8 reads, live:
+
+> Chopping space up cannot tell you the travel score directly. All a partition
+> gives you is how much probability leaks across the boundary — the bottleneck,
+> here 4.26e-3. Cheeger's inequality converts that into a speed, but it charges
+> you a square: 4.26e-3² / 2 = 9.06e-6. […] The true travel score was 4.77e-3.
+> That single step threw away a factor of 526.
 
 Nothing in the interface needs prior vocabulary. In particular the headline
 chart is **waiting time**, not spectral gap:
@@ -172,13 +181,27 @@ never the bottleneck — rendering was.
 
 | | before | after |
 | --- | --- | --- |
-| **turning a knob** | **~370 ms per increment** | **20 ms** |
-| knob release | up to 4.4 s | **94 ms** (worst 98) |
-| animation frame | 48 ms | **9.6 ms** |
-| frame rate | 21 fps | **104 fps** |
+| **turning a knob** | **~370 ms per increment** | **18 ms** |
+| Run / Reset / snap splits | 13–40 ms | **9–21 ms** |
+| tour Next / Back | 177 ms | **87 ms** |
+| animation frame | 48 ms | **8.8 ms** |
+| frame rate | 21 fps | **113 fps** |
 | frames needing a full redraw | 10% | **0%** |
-| `optimise splits` | 3.5 s | **0.21 s** |
+| full canvas draw, when unavoidable | 177 ms | **84 ms** |
+| `optimise splits` | 3.5 s | **0.21 s** + progress caption |
 | simulation | 0.38 M steps/s | **1.39 M steps/s** |
+
+A full `canvas.draw()` on this figure costs ~84 ms, so anything that triggers
+one per click feels like a freeze. Every part that changes independently — the
+ladder, the trace, the three right-hand panels, the caption band — now has its
+own cached background and repaints alone. Marking a region dirty also marks
+every region it overlaps, or restoring one would punch a hole through the
+animated content of another.
+
+Remaining: releasing a knob is ~320 ms, because a new landscape genuinely
+invalidates the ladder's background and forces one full draw. That is a
+deliberate trade for correctness — skipping it left the ladder showing the
+*previous* landscape.
 
 ### The two that actually made it feel stuck
 
